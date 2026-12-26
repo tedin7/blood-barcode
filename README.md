@@ -53,7 +53,7 @@ pub fn to_bitmap(bars: [bool], scale_x: u32, height: u32, quiet_modules: u32) ->
 ## Install
 
 ```sh
-blood pkg add github:tedin7/blood-barcode@v0.1.0
+blood pkg add github:tedin7/blood-barcode@v0.1.1 --name barcode
 ```
 
 ## WebAssembly (`wasm/`)
