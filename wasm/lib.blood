@@ -1,0 +1,74 @@
+namespace barcode_wasm
+
+priv fn write_svg_out(svg: str, mut out: [u8]) -> i32 {
+    let bytes = std.bytes.of_str(svg)
+    let need = bytes.len()
+    if need > std.i32.MAX.to_u64() {
+        return -1
+    }
+    if out.len() < need {
+        return -need.to_i32()
+    }
+    for i in 0..need {
+        out[i] = bytes[i]
+    }
+    need.to_i32()
+}
+
+/// WebAssembly export encoding an EAN-13 barcode (12 or 13 ASCII digits) as SVG.
+///
+/// Return value:
+/// - `>= 0`: bytes written to `out[0..rc]`
+/// - `-1`: invalid UTF-8 or barcode input (bad length, digit, or check digit)
+/// - `< -1`: `out` too small; required byte length is `-rc`
+@export("barcode_ean13_svg")
+pub fn barcode_ean13_svg(digits: [u8], bwr_mm: f64, mut out: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(digits) catch {
+        std.Malformed { .. } => return -1
+    }
+    let bars = barcode.encode_ean13(text) catch {
+        barcode.BarcodeError.EmptyInput => return -1
+        barcode.BarcodeError.InvalidLength { .. } => return -1
+        barcode.BarcodeError.InvalidDigit { .. } => return -1
+        barcode.BarcodeError.InvalidCheckDigit { .. } => return -1
+        barcode.BarcodeError.UnsupportedChar { .. } => return -1
+    }
+    let opts = barcode.RenderOptions {
+        module_width_mm: 0.33
+        height_mm: 22.85
+        bwr_mm: bwr_mm
+        quiet_modules: 9
+        label: text
+        include_xml_decl: false
+    }
+    write_svg_out(barcode.to_svg(bars.view_of(), opts), mut out)
+}
+
+/// WebAssembly export encoding a Code 128 / GS1-128 barcode as SVG.
+///
+/// Return value:
+/// - `>= 0`: bytes written to `out[0..rc]`
+/// - `-1`: invalid UTF-8 or unsupported Code 128 characters / empty input
+/// - `< -1`: `out` too small; required byte length is `-rc`
+@export("barcode_code128_svg")
+pub fn barcode_code128_svg(text_bytes: [u8], bwr_mm: f64, mut out: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(text_bytes) catch {
+        std.Malformed { .. } => return -1
+    }
+    let bars = barcode.encode_code128(text) catch {
+        barcode.BarcodeError.EmptyInput => return -1
+        barcode.BarcodeError.InvalidLength { .. } => return -1
+        barcode.BarcodeError.InvalidDigit { .. } => return -1
+        barcode.BarcodeError.InvalidCheckDigit { .. } => return -1
+        barcode.BarcodeError.UnsupportedChar { .. } => return -1
+    }
+    let opts = barcode.RenderOptions {
+        module_width_mm: 0.33
+        height_mm: 15.0
+        bwr_mm: bwr_mm
+        quiet_modules: 10
+        label: text
+        include_xml_decl: false
+    }
+    write_svg_out(barcode.to_svg(bars.view_of(), opts), mut out)
+}

@@ -1,0 +1,152 @@
+namespace barcode
+
+// ISO/IEC 15417 Code 128 patterns (symbols 0..=105), packed as 11-bit MSB-first masks.
+priv const CODE128_PATTERNS: [u16; 106] = [
+    0x6CC, 0x66C, 0x666, 0x498, 0x48C, 0x44C, 0x4C8, 0x4C4,
+    0x464, 0x648, 0x644, 0x624, 0x59C, 0x4DC, 0x4CE, 0x5CC,
+    0x4EC, 0x4E6, 0x672, 0x65C, 0x64E, 0x6E4, 0x674, 0x76E,
+    0x74C, 0x72C, 0x726, 0x764, 0x734, 0x732, 0x6D8, 0x6C6,
+    0x636, 0x518, 0x458, 0x446, 0x588, 0x468, 0x462, 0x688,
+    0x628, 0x622, 0x5B8, 0x58E, 0x46E, 0x5D8, 0x5C6, 0x476,
+    0x776, 0x68E, 0x62E, 0x6E8, 0x6E2, 0x6EE, 0x758, 0x746,
+    0x716, 0x768, 0x762, 0x71A, 0x77A, 0x642, 0x78A, 0x530,
+    0x50C, 0x4B0, 0x486, 0x42C, 0x426, 0x590, 0x584, 0x4D0,
+    0x4C2, 0x434, 0x432, 0x612, 0x650, 0x7BA, 0x614, 0x47A,
+    0x53C, 0x4BC, 0x49E, 0x5E4, 0x4F4, 0x4F2, 0x7A4, 0x794,
+    0x792, 0x6DE, 0x6F6, 0x7B6, 0x578, 0x51E, 0x45E, 0x5E8,
+    0x5E2, 0x7A8, 0x7A2, 0x5DE, 0x5EE, 0x75E, 0x7AE, 0x684,
+    0x690, 0x69C
+]
+
+// ISO/IEC 15417 STOP pattern (symbol 106, widths 2331112, 13 modules).
+priv const CODE128_STOP: u16 = 0x18EB
+
+priv const CODE128_CODE_C: u8 = 99
+priv const CODE128_CODE_B: u8 = 100
+priv const CODE128_FNC1: u8 = 102
+priv const CODE128_START_B: u8 = 104
+priv const CODE128_START_C: u8 = 105
+
+// ASCII Group Separator used to represent GS1-128 FNC1 field separators.
+priv const ASCII_GS: u8 = 0x1D
+
+priv fn is_ascii_digit(b: u8) -> bool {
+    b >= '0' && b <= '9'
+}
+
+/// Counts consecutive ASCII digits starting at `pos`.
+priv fn count_digits_from(bytes: [u8], pos: u64) -> u64 {
+    let i = pos
+    while i < bytes.len() && is_ascii_digit(bytes[i]) {
+        i += 1
+    }
+    i - pos
+}
+
+/// Encodes `bytes` into Code 128 symbol values (without checksum or STOP).
+/// When `gs1` is true, prepends FNC1 (`102`) immediately after the Start code.
+/// Switches dynamically between Code 128B (ASCII 32..=127) and Code 128C (digit pairs).
+/// ASCII `0x1D` (GS) maps to FNC1 (`102`) in both modes.
+priv fn code128_symbols(bytes: [u8], gs1: bool) -> Vec<u8> fails { BarcodeError } {
+    if bytes.len() == 0 {
+        fail BarcodeError.EmptyInput
+    }
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        if b != ASCII_GS && (b < 32 || b > 127) {
+            fail BarcodeError.UnsupportedChar { index: i, byte: b }
+        }
+    }
+
+    let syms = Vec.with_capacity<u8>(bytes.len() + 4)
+    let pos: u64 = 0
+    // If input starts with GS (explicit FNC1), inspect digits right after it to choose Start C vs B.
+    let first_is_gs = !gs1 && bytes[0] == ASCII_GS
+    let digit_probe = if first_is_gs { 1 } else { 0 }
+    let leading_digits = count_digits_from(bytes, digit_probe)
+    let start_in_c = leading_digits >= 4 || (leading_digits == 2 && bytes.len() == digit_probe + 2)
+
+    let mode_c = start_in_c
+    syms.push(if mode_c { CODE128_START_C } else { CODE128_START_B })
+    if gs1 {
+        syms.push(CODE128_FNC1)
+    }
+
+    while pos < bytes.len() {
+        let b = bytes[pos]
+        if b == ASCII_GS {
+            syms.push(CODE128_FNC1)
+            pos += 1
+            continue
+        }
+        if mode_c {
+            let run = count_digits_from(bytes, pos)
+            if run >= 2 {
+                let hi = (bytes[pos] - '0') * 10
+                let lo = bytes[pos + 1] - '0'
+                syms.push(hi + lo)
+                pos += 2
+            } else {
+                syms.push(CODE128_CODE_B)
+                mode_c = false
+            }
+        } else {
+            let run = count_digits_from(bytes, pos)
+            // Switch to Code C when at least 4 consecutive digits remain (or 2 digits at start of B isn't needed).
+            if run >= 4 {
+                syms.push(CODE128_CODE_C)
+                mode_c = true
+            } else {
+                syms.push(b - 32)
+                pos += 1
+            }
+        }
+    }
+    syms
+}
+
+/// Computes the exact ISO/IEC 15417 modulo-103 checksum for a symbol sequence
+/// starting with a Start code (without checksum or STOP).
+pub fn code128_checksum(symbols: [u8]) -> u8 {
+    if symbols.len() == 0 {
+        return 0
+    }
+    let sum: u64 = symbols[0].to_u64()
+    for i in 1..symbols.len() {
+        sum += i * symbols[i].to_u64()
+    }
+    (sum % 103).to_u8()
+}
+
+/// Renders a validated symbol sequence + checksum + STOP into bar/space modules.
+priv fn render_code128_symbols(symbols: [u8]) -> Vec<bool> {
+    let checksum = code128_checksum(symbols)
+    let out = Vec.with_capacity<bool>((symbols.len() + 1) * 11 + 13)
+    for sym in symbols {
+        push_bits(mut out, CODE128_PATTERNS[sym.to_u64()], 11)
+    }
+    push_bits(mut out, CODE128_PATTERNS[checksum.to_u64()], 11)
+    push_bits(mut out, CODE128_STOP, 13)
+    out
+}
+
+/// Encodes `text` as Code 128 (automatic optimal B/C switching, plus `0x1D` -> FNC1).
+/// Returns raw symbol modules (`11 * (codes + 1) + 13`); pass to `to_svg` / `to_bitmap`
+/// (or `with_quiet_zones`) to apply the recommended 10-module quiet zones.
+pub fn encode_code128(text: str) -> Vec<bool> fails { BarcodeError } {
+    let syms = code128_symbols(std.bytes.of_str(text), false)?
+    render_code128_symbols(syms.view_of())
+}
+
+/// Encodes `data` as GS1-128 (prepends Start + FNC1; maps ASCII `0x1D` GS to FNC1).
+/// Returns raw symbol modules (`11 * (codes + 1) + 13`).
+pub fn encode_gs1_128(data: str) -> Vec<bool> fails { BarcodeError } {
+    let syms = code128_symbols(std.bytes.of_str(data), true)?
+    render_code128_symbols(syms.view_of())
+}
+
+/// Exposes the raw Code 128 symbol sequence (Start + data + FNC1/switches, without
+/// checksum or STOP) for inspection and checksum verification.
+pub fn encode_code128_values(text: str, gs1: bool) -> Vec<u8> fails { BarcodeError } {
+    code128_symbols(std.bytes.of_str(text), gs1)?
+}

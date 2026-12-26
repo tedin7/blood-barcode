@@ -1,0 +1,41 @@
+/// Pure-Blood commercial 1D barcode encoders (EAN-13, EAN-8, UPC-A, Code 128,
+/// GS1-128) and SVG / 1-byte grayscale bitmap renderers with Bar Width Reduction
+/// (BWR) support for commercial printing.
+namespace barcode
+
+/// Error returned when barcode input cannot be encoded.
+@derive(Copy, Eq, Show)
+pub enum BarcodeError {
+    EmptyInput
+    InvalidLength { expected_short: u64, expected_long: u64, got: u64 }
+    InvalidDigit { index: u64, byte: u8 }
+    InvalidCheckDigit { expected: u8, got: u8 }
+    UnsupportedChar { index: u64, byte: u8 }
+}
+
+/// Appends `left` leading and `right` trailing quiet-zone space modules (`false`).
+pub fn with_quiet_zones(bars: [bool], left: u32, right: u32) -> Vec<bool> {
+    let out = Vec.with_capacity<bool>(left.to_u64() + bars.len() + right.to_u64())
+    for _ in 0..left {
+        out.push(false)
+    }
+    for b in bars {
+        out.push(b)
+    }
+    for _ in 0..right {
+        out.push(false)
+    }
+    out
+}
+
+/// Encodes a module bit-pattern MSB-first (`count` bits) into `out`.
+priv fn push_bits(mut out: Vec<bool>, pattern: u16, count: u32) {
+    loop (i: u32 = 0) {
+        if i >= count {
+            break
+        }
+        let shift = (count - 1 - i).to_u16()
+        out.push(((pattern >> shift) & 1) == 1)
+        continue(i + 1)
+    }
+}

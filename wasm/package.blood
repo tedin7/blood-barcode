@@ -1,0 +1,9 @@
+Package {
+    name: "barcode_wasm"
+    version: "0.1.0"
+    caps: []
+    ffi: Ffi { symbols: ["barcode_ean13_svg", "barcode_code128_svg"] }
+    deps: [
+        Dep { name: "barcode", caps: [] }
+    ]
+}

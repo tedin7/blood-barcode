@@ -1,0 +1,177 @@
+namespace barcode
+
+/// Helper turning a module slice into a `'1'`/`'0'` bitstring for readable assertions.
+priv fn bits_str(bars: [bool]) -> str {
+    let s = ""
+    for b in bars {
+        s.push(if b { "1" } else { "0" })
+    }
+    s
+}
+
+test "ean13 check digits and known vector 4006381333931" {
+    assert (ean13_check_digit("400638133393")?) == 1
+    assert (ean13_check_digit("590123412345")?) == 7
+    assert (ean13_check_digit("003600029145")?) == 2
+
+    let b12 = encode_ean13("400638133393")?
+    let b13 = encode_ean13("4006381333931")?
+    assert b12.len() == 95
+    assert b12 == b13
+
+    // Exact guard bars: start 101, center 01010, end 101
+    let bs = bits_str(b13.view_of())
+    assert bs.starts_with("101")
+    assert bs.ends_with("101")
+    let center: view str = bs[45..50]
+    assert center == "01010"
+
+    // Digit 0 = '4' (LGLLGG): digits 1..6 = 0,0,6,3,8,1
+    // First encoded left digit '0' with L = 0001101
+    let d1: view str = bs[3..10]
+    assert d1 == "0001101"
+    // Second encoded left digit '0' with G = 0100111
+    let d2: view str = bs[10..17]
+    assert d2 == "0100111"
+    // Third encoded left digit '6' with L = 0101111
+    let d3: view str = bs[17..24]
+    assert d3 == "0101111"
+}
+
+test "ean8 check digit and known vector 96385074" {
+    assert (ean8_check_digit("9638507")?) == 4
+    let b7 = encode_ean8("9638507")?
+    let b8 = encode_ean8("96385074")?
+    assert b7.len() == 67
+    assert b7 == b8
+
+    let bs = bits_str(b8.view_of())
+    assert bs.starts_with("101")
+    assert bs.ends_with("101")
+    let center: view str = bs[31..36]
+    assert center == "01010"
+}
+
+test "upca matches equivalent zero-prefixed ean13" {
+    assert (upca_check_digit("03600029145")?) == 2
+    let u11 = encode_upca("03600029145")?
+    let u12 = encode_upca("036000291452")?
+    let e13 = encode_ean13("0036000291452")?
+    assert u11.len() == 95
+    assert u11 == u12
+    assert u12 == e13
+}
+
+test "ean and upc reject malformed inputs" {
+    let bad_len = try encode_ean13("12345")
+    assert bad_len.is_err()
+
+    let bad_digit = try encode_ean13("40063813339A")
+    assert bad_digit.is_err()
+
+    let bad_check = try encode_ean13("4006381333939")
+    assert bad_check.is_err()
+
+    let bad_ean8 = try encode_ean8("96385079")
+    assert bad_ean8.is_err()
+
+    let bad_upca = try encode_upca("036000291459")
+    assert bad_upca.is_err()
+}
+
+test "code128 B, C, mixed switching and mod-103 checksum" {
+    let syms_wiki = encode_code128_values("Wikipedia", false)?
+    assert syms_wiki[0] == 104 // Start B
+    assert code128_checksum(syms_wiki.view_of()) == 88
+    let bars_wiki = encode_code128("Wikipedia")?
+    assert bars_wiki.len() == 134 // (10 data+start + 1 checksum) * 11 + 13 stop
+
+    let syms_c = encode_code128_values("123456", false)?
+    assert syms_c == [105, 12, 34, 56]
+    assert code128_checksum(syms_c.view_of()) == 44
+    let bars_c = encode_code128("123456")?
+    assert bars_c.len() == 68 // (4 + 1) * 11 + 13
+
+    let syms_mix = encode_code128_values("AB123456", false)?
+    assert syms_mix == [104, 33, 34, 99, 12, 34, 56]
+    assert code128_checksum(syms_mix.view_of()) == 26
+    let bars_mix = encode_code128("AB123456")?
+    assert bars_mix.len() == 101
+
+    let syms_odd = encode_code128_values("AB12345", false)?
+    assert syms_odd == [104, 33, 34, 99, 12, 34, 100, 21]
+    assert code128_checksum(syms_odd.view_of()) == 25
+    let bars_odd = encode_code128("AB12345")?
+    assert bars_odd.len() == 112
+
+    // Stop pattern ends with 1100011101011
+    let bs = bits_str(bars_c.view_of())
+    assert bs.ends_with("1100011101011")
+}
+
+test "gs1-128 prepends FNC1 and supports GS separator" {
+    let syms = encode_code128_values("0109501101020917", true)?
+    assert syms == [105, 102, 1, 9, 50, 11, 1, 2, 9, 17]
+    assert code128_checksum(syms.view_of()) == 15
+
+    let bars_gs1 = encode_gs1_128("0109501101020917")?
+    assert bars_gs1.len() == 134
+
+    // Explicit leading GS in encode_code128 matches encode_gs1_128
+    let bars_exp = encode_code128("\u{1d}0109501101020917")?
+    assert bars_gs1 == bars_exp
+
+    // Reject empty and control characters
+    assert (try encode_code128("")).is_err()
+    assert (try encode_code128("bad\nline")).is_err()
+}
+
+test "to_svg applies BWR per bar run and escapes label" {
+    let bars: [bool] = [true, false, true, true]
+    let opts = RenderOptions {
+        module_width_mm: 1.0
+        height_mm: 10.0
+        bwr_mm: 0.2
+        quiet_modules: 2
+        label: "A&<B>"
+        include_xml_decl: false
+    }
+    let svg = to_svg(bars, opts)
+    // Total width = (2 + 4 + 2) * 1.0 = 8mm
+    assert svg.contains("width=\"8mm\"")
+    // Single bar at module 0 (x=2, w=1): shifted right by 0.1, width shrunk to 0.8
+    assert svg.contains("<rect x=\"2.1\" y=\"0\" width=\"0.8\" height=\"10\"/>")
+    // Contiguous 2-module bar at modules 2..4 (x=4, w=2): shifted right by 0.1, width shrunk to 1.8
+    assert svg.contains("<rect x=\"4.1\" y=\"0\" width=\"1.8\" height=\"10\"/>")
+    // Label XML-escaped
+    assert svg.contains(">A&amp;&lt;B&gt;</text>")
+}
+
+test "to_bitmap renders exact grayscale dimensions and quiet zones" {
+    let bars: [bool] = [true, false, true]
+    let (w, h, px) = to_bitmap(bars, 2, 3, 1)
+    // Total modules = 1 + 3 + 1 = 5; scale_x = 2 => width = 10, height = 3
+    assert w == 10
+    assert h == 3
+    assert px.len() == 30
+    // Row 0: [255,255, 0,0, 255,255, 0,0, 255,255]
+    assert px[0] == 255
+    assert px[1] == 255
+    assert px[2] == 0
+    assert px[3] == 0
+    assert px[4] == 255
+    assert px[6] == 0
+    assert px[8] == 255
+    assert px[9] == 255
+    // Row 2 mirrors row 0
+    assert px[22] == 0
+    assert px[24] == 255
+
+    let (w0, h0, px0) = to_bitmap(bars, 0, 5, 1)
+    assert w0 == 0 && h0 == 0 && px0.len() == 0
+}
+
+test "with_quiet_zones pads left and right with spaces" {
+    let padded = with_quiet_zones([true, false], 2, 3)
+    assert padded == [false, false, true, false, false, false, false]
+}

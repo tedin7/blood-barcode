@@ -1,0 +1,187 @@
+namespace barcode
+
+/// Rendering parameters for SVG barcode output.
+@derive(Eq, Show)
+pub struct RenderOptions {
+    /// Width of a single narrow module (X-dimension) in millimeters.
+    pub module_width_mm: f64
+    /// Height of the bars in millimeters.
+    pub height_mm: f64
+    /// Bar Width Reduction in millimeters (subtracted evenly across each dark bar run:
+    /// `bwr_mm / 2` per edge) to compensate for ink spread in commercial printing.
+    pub bwr_mm: f64
+    /// Number of blank quiet-zone modules added on both left and right sides.
+    pub quiet_modules: u32
+    /// Optional human-readable text rendered centered below the bars (XML-escaped).
+    pub label: str
+    /// Emit an `<?xml version="1.0" encoding="UTF-8"?>` header when true.
+    pub include_xml_decl: bool
+}
+
+/// Sensible commercial defaults (nominal EAN-13 X-dimension 0.33 mm, 10x quiet zone).
+pub fn RenderOptions.default() -> RenderOptions {
+    RenderOptions {
+        module_width_mm: 0.33
+        height_mm: 22.85
+        bwr_mm: 0.0
+        quiet_modules: 10
+        label: ""
+        include_xml_decl: false
+    }
+}
+
+/// Formats an `f64` cleanly for SVG coordinates (max 4 decimals, no `-0`).
+priv fn push_coord(mut out: str, x: f64) {
+    let clean = if x > -0.00005 && x < 0.00005 { 0.0 } else { x }
+    std.text.push_f64_trimmed(mut out, clean, 4)
+}
+
+/// Appends XML-escaped text content to `out`.
+priv fn push_xml_escaped(mut out: str, text: str) {
+    let bytes = std.bytes.of_str(text)
+    let start: u64 = 0
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        let esc = match b {
+            38 => "&amp;"  // '&'
+            60 => "&lt;"   // '<'
+            62 => "&gt;"   // '>'
+            34 => "&quot;" // '"'
+            39 => "&#39;"  // '\''
+            _ => ""
+        }
+        if !esc.is_empty() {
+            if i > start {
+                let slice: view str = text[start..i]
+                out.push(slice)
+            }
+            out.push(esc)
+            start = i + 1
+        }
+    }
+    if start < bytes.len() {
+        let tail: view str = text[start..bytes.len()]
+        out.push(tail)
+    }
+}
+
+/// Sanitizes a non-finite or non-positive dimension to a safe fallback.
+priv fn positive_or(x: f64, fallback: f64) -> f64 {
+    if std.f64.is_finite(x) && x > 0.0 { x } else { fallback }
+}
+
+/// Renders a barcode module slice as a crisp vector SVG string.
+///
+/// Contiguous dark modules (`true`) are merged into single `<rect>` elements so
+/// `bwr_mm` is applied once per physical printed bar while preserving bar centers.
+pub fn to_svg(bars: [bool], opts: RenderOptions) -> str {
+    let mod_w = positive_or(opts.module_width_mm, 0.33)
+    let bar_h = positive_or(opts.height_mm, 22.85)
+    let bwr_req = if std.f64.is_finite(opts.bwr_mm) && opts.bwr_mm > 0.0 { opts.bwr_mm } else { 0.0 }
+    let quiet = opts.quiet_modules.to_f64()
+    let total_modules = quiet * 2.0 + bars.len().to_f64()
+    let total_w = total_modules * mod_w
+
+    let has_label = !opts.label.is_empty()
+    let font_size = if mod_w * 8.0 > 2.0 { mod_w * 8.0 } else { 2.0 }
+    let total_h = if has_label { bar_h + font_size * 1.45 } else { bar_h }
+
+    let svg = ""
+    if opts.include_xml_decl {
+        svg.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+    }
+    svg.push("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"")
+    push_coord(mut svg, total_w)
+    svg.push("mm\" height=\"")
+    push_coord(mut svg, total_h)
+    svg.push("mm\" viewBox=\"0 0 ")
+    push_coord(mut svg, total_w)
+    svg.push(" ")
+    push_coord(mut svg, total_h)
+    svg.push("\" shape-rendering=\"crispEdges\">\n")
+    svg.push("<rect width=\"100%\" height=\"100%\" fill=\"#fff\"/>\n")
+    svg.push("<g fill=\"#000\">\n")
+
+    let i: u64 = 0
+    while i < bars.len() {
+        if !bars[i] {
+            i += 1
+            continue
+        }
+        let run_start = i
+        while i < bars.len() && bars[i] {
+            i += 1
+        }
+        let run_len = (i - run_start).to_f64()
+        let raw_x = (quiet + run_start.to_f64()) * mod_w
+        let raw_w = run_len * mod_w
+        let bwr = if bwr_req < raw_w { bwr_req } else { raw_w }
+        let draw_x = raw_x + bwr * 0.5
+        let draw_w = raw_w - bwr
+        if draw_w > 0.00005 {
+            svg.push("<rect x=\"")
+            push_coord(mut svg, draw_x)
+            svg.push("\" y=\"0\" width=\"")
+            push_coord(mut svg, draw_w)
+            svg.push("\" height=\"")
+            push_coord(mut svg, bar_h)
+            svg.push("\"/>\n")
+        }
+    }
+    svg.push("</g>\n")
+
+    if has_label {
+        let text_x = total_w * 0.5
+        let text_y = bar_h + font_size * 1.1
+        svg.push("<text x=\"")
+        push_coord(mut svg, text_x)
+        svg.push("\" y=\"")
+        push_coord(mut svg, text_y)
+        svg.push("\" text-anchor=\"middle\" font-family=\"monospace\" font-size=\"")
+        push_coord(mut svg, font_size)
+        svg.push("\" fill=\"#000\">")
+        push_xml_escaped(mut svg, opts.label)
+        svg.push("</text>\n")
+    }
+
+    svg.push("</svg>\n")
+    svg
+}
+
+/// Renders a barcode module slice into an 8-bit grayscale row-major bitmap.
+///
+/// Returns `(width_px, height_px, pixels)` where `0` is a black bar pixel and
+/// `255` is a white space / quiet-zone pixel.
+pub fn to_bitmap(
+    bars: [bool],
+    scale_x: u32,
+    height: u32,
+    quiet_modules: u32,
+) -> (u32, u32, Vec<u8>) {
+    if scale_x == 0 || height == 0 {
+        return (0, 0, [])
+    }
+    let total_modules = quiet_modules.to_u64() * 2 + bars.len()
+    let width_u64 = total_modules * scale_x.to_u64()
+    let total_px = width_u64 * height.to_u64()
+    let row = Vec.with_capacity<u8>(width_u64)
+
+    for _ in 0..(quiet_modules.to_u64() * scale_x.to_u64()) {
+        row.push(255)
+    }
+    for b in bars {
+        let px: u8 = if b { 0 } else { 255 }
+        for _ in 0..scale_x {
+            row.push(px)
+        }
+    }
+    for _ in 0..(quiet_modules.to_u64() * scale_x.to_u64()) {
+        row.push(255)
+    }
+
+    let pixels = Vec.with_capacity<u8>(total_px)
+    for _ in 0..height {
+        Vec.append_copy(mut pixels, row)
+    }
+    (width_u64.to_u32(), height, pixels)
+}

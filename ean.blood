@@ -1,0 +1,187 @@
+namespace barcode
+
+// ISO/IEC 15420 EAN/UPC 7-module L-code patterns (odd parity, MSB = leftmost module).
+priv const EAN_L: [u16; 10] = [
+    0x0D, 0x19, 0x13, 0x3D, 0x23, 0x31, 0x2F, 0x3B, 0x37, 0x0B
+]
+
+// ISO/IEC 15420 G-code patterns (even parity = bit-reverse of R-code).
+priv const EAN_G: [u16; 10] = [
+    0x27, 0x33, 0x1B, 0x21, 0x1D, 0x39, 0x05, 0x11, 0x09, 0x17
+]
+
+// ISO/IEC 15420 R-code patterns (even parity = bitwise inverse of L-code).
+priv const EAN_R: [u16; 10] = [
+    0x72, 0x66, 0x6C, 0x42, 0x5C, 0x4E, 0x50, 0x44, 0x48, 0x74
+]
+
+// EAN-13 first-digit parity mask for the 6 left-hand digits (0 = L, 1 = G, bit 5 = digit 1).
+priv const EAN13_PARITY: [u8; 10] = [
+    0x00, // 0: LLLLLL
+    0x0B, // 1: LLGLGG
+    0x0D, // 2: LLGGLG
+    0x0E, // 3: LLGGGL
+    0x13, // 4: LGLLGG
+    0x19, // 5: LGGLLG
+    0x1C, // 6: LGGGLL
+    0x15, // 7: LGLGLG
+    0x16, // 8: LGLGGL
+    0x1A  // 9: LGGLGL
+]
+
+/// Parses an ASCII digit slice, returning numeric values 0..=9.
+priv fn parse_digits(s: str) -> Vec<u8> fails { BarcodeError } {
+    let bytes = std.bytes.of_str(s)
+    let out = Vec.with_capacity<u8>(bytes.len())
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        if b < '0' || b > '9' {
+            fail BarcodeError.InvalidDigit { index: i, byte: b }
+        }
+        out.push(b - '0')
+    }
+    out
+}
+
+/// Computes GS1 Mod-10 check digit from digits right-to-left (weights 3, 1, 3, 1, ...).
+priv fn gs1_mod10(digits: [u8]) -> u8 {
+    let sum: u64 = 0
+    let len = digits.len()
+    for i in 0..len {
+        let d = digits[len - 1 - i].to_u64()
+        let w: u64 = if (i & 1) == 0 { 3 } else { 1 }
+        sum += d * w
+    }
+    ((10 - (sum % 10)) % 10).to_u8()
+}
+
+/// Computes the check digit for a 12-digit EAN-13 payload.
+pub fn ean13_check_digit(digits12: str) -> u8 fails { BarcodeError } {
+    let d = parse_digits(digits12)?
+    if d.len() != 12 {
+        fail BarcodeError.InvalidLength { expected_short: 12, expected_long: 12, got: d.len() }
+    }
+    gs1_mod10(d.view_of())
+}
+
+/// Computes the check digit for a 7-digit EAN-8 payload.
+pub fn ean8_check_digit(digits7: str) -> u8 fails { BarcodeError } {
+    let d = parse_digits(digits7)?
+    if d.len() != 7 {
+        fail BarcodeError.InvalidLength { expected_short: 7, expected_long: 7, got: d.len() }
+    }
+    gs1_mod10(d.view_of())
+}
+
+/// Computes the check digit for an 11-digit UPC-A payload.
+pub fn upca_check_digit(digits11: str) -> u8 fails { BarcodeError } {
+    let d = parse_digits(digits11)?
+    if d.len() != 11 {
+        fail BarcodeError.InvalidLength { expected_short: 11, expected_long: 11, got: d.len() }
+    }
+    gs1_mod10(d.view_of())
+}
+
+/// Encodes an already-validated 13-digit array into 95 EAN-13 modules.
+priv fn encode_ean13_digits(d: [u8]) -> Vec<bool> {
+    let out = Vec.with_capacity<bool>(95)
+    // Start guard: 101
+    push_bits(mut out, 0x05, 3)
+
+    let parity = EAN13_PARITY[d[0].to_u64()]
+    for i in 0..6 {
+        let digit = d[i + 1].to_u64()
+        let shift = (5 - i).to_u8()
+        let use_g = ((parity >> shift) & 1) == 1
+        let pat = if use_g { EAN_G[digit] } else { EAN_L[digit] }
+        push_bits(mut out, pat, 7)
+    }
+
+    // Center guard: 01010
+    push_bits(mut out, 0x0A, 5)
+
+    for i in 0..6 {
+        let digit = d[i + 7].to_u64()
+        push_bits(mut out, EAN_R[digit], 7)
+    }
+
+    // End guard: 101
+    push_bits(mut out, 0x05, 3)
+    out
+}
+
+/// Encodes an EAN-13 barcode (12 digits computes check digit; 13 validates it).
+/// Returns exactly 95 bar/space modules (`true` = dark bar, `false` = light space).
+pub fn encode_ean13(digits: str) -> Vec<bool> fails { BarcodeError } {
+    let parsed = parse_digits(digits)?
+    if parsed.len() != 12 && parsed.len() != 13 {
+        fail BarcodeError.InvalidLength { expected_short: 12, expected_long: 13, got: parsed.len() }
+    }
+    let expected = gs1_mod10(parsed.view_of()[0..12])
+    if parsed.len() == 13 {
+        let got = parsed[12]
+        if got != expected {
+            fail BarcodeError.InvalidCheckDigit { expected: expected, got: got }
+        }
+        return encode_ean13_digits(parsed.view_of())
+    }
+    parsed.push(expected)
+    encode_ean13_digits(parsed.view_of())
+}
+
+/// Encodes an EAN-8 barcode (7 digits computes check digit; 8 validates it).
+/// Returns exactly 67 bar/space modules (`true` = dark bar, `false` = light space).
+pub fn encode_ean8(digits: str) -> Vec<bool> fails { BarcodeError } {
+    let parsed = parse_digits(digits)?
+    if parsed.len() != 7 && parsed.len() != 8 {
+        fail BarcodeError.InvalidLength { expected_short: 7, expected_long: 8, got: parsed.len() }
+    }
+    let expected = gs1_mod10(parsed.view_of()[0..7])
+    if parsed.len() == 8 {
+        let got = parsed[7]
+        if got != expected {
+            fail BarcodeError.InvalidCheckDigit { expected: expected, got: got }
+        }
+    } else {
+        parsed.push(expected)
+    }
+
+    let out = Vec.with_capacity<bool>(67)
+    // Start guard: 101
+    push_bits(mut out, 0x05, 3)
+    for i in 0..4 {
+        push_bits(mut out, EAN_L[parsed[i].to_u64()], 7)
+    }
+    // Center guard: 01010
+    push_bits(mut out, 0x0A, 5)
+    for i in 4..8 {
+        push_bits(mut out, EAN_R[parsed[i].to_u64()], 7)
+    }
+    // End guard: 101
+    push_bits(mut out, 0x05, 3)
+    out
+}
+
+/// Encodes a UPC-A barcode (11 digits computes check digit; 12 validates it).
+/// Returns exactly 95 bar/space modules, matching the equivalent `0`-prefixed EAN-13.
+pub fn encode_upca(digits: str) -> Vec<bool> fails { BarcodeError } {
+    let parsed = parse_digits(digits)?
+    if parsed.len() != 11 && parsed.len() != 12 {
+        fail BarcodeError.InvalidLength { expected_short: 11, expected_long: 12, got: parsed.len() }
+    }
+    let expected = gs1_mod10(parsed.view_of()[0..11])
+    if parsed.len() == 12 {
+        let got = parsed[11]
+        if got != expected {
+            fail BarcodeError.InvalidCheckDigit { expected: expected, got: got }
+        }
+    } else {
+        parsed.push(expected)
+    }
+    let ean13 = Vec.with_capacity<u8>(13)
+    ean13.push(0)
+    for d in parsed.view_of() {
+        ean13.push(d)
+    }
+    encode_ean13_digits(ean13.view_of())
+}
