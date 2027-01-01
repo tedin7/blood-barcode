@@ -1,4 +1,4 @@
-# Roadmap — `blood-barcode`
+# Roadmap — `striscia`
 
 > Pure-Blood EAN-13, EAN-8, UPC-A, Code 128 (auto B/C), and GS1-128 encoder with BWR-aware SVG and grayscale bitmap renderers (plus WebAssembly cdylib).
 
@@ -37,6 +37,6 @@
 
 ## Contributing to This Roadmap
 
-- Pick a scoped task from [open issues](https://github.com/tedin7/blood-barcode/issues) or start a thread in [Discussions](https://github.com/tedin7/blood-barcode/discussions).
+- Pick a scoped task from [open issues](https://github.com/tedin7/striscia/issues) or start a thread in [Discussions](https://github.com/tedin7/striscia/discussions).
 - Coding agents can start immediately via [`JOIN.md`](../JOIN.md).
 - See [`CONTRIBUTING.md`](../CONTRIBUTING.md) for local check, lint, and test steps.

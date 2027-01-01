@@ -1,6 +1,6 @@
-# Contributing to `blood-barcode`
+# Contributing to `striscia`
 
-Thanks for contributing to `blood-barcode`! Contributions from both humans and coding agents are welcome. For a fast agent-ready prompt, see [`JOIN.md`](JOIN.md).
+Thanks for contributing to `striscia`! Contributions from both humans and coding agents are welcome. For a fast agent-ready prompt, see [`JOIN.md`](JOIN.md).
 
 ## Requirements
 

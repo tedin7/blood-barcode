@@ -1,8 +1,8 @@
-# blood-barcode
+# striscia
 
-[![BloodPkg](https://bloodpkg.org/badge/tedin7/blood-barcode.svg)](https://bloodpkg.org/pkg/tedin7/blood-barcode/)
+[![BloodPkg](https://bloodpkg.org/badge/tedin7/striscia.svg)](https://bloodpkg.org/pkg/tedin7/striscia/)
 
-[![CI](https://github.com/tedin7/blood-barcode/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/blood-barcode/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
+[![CI](https://github.com/tedin7/striscia/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/striscia/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
 
 Pure-Blood commercial 1D barcode encoder for **EAN-13**, **EAN-8**, **UPC-A**, **Code 128** (automatic B/C switching), and **GS1-128** (FNC1), with crisp **SVG** output supporting **Bar Width Reduction (`bwr_mm`)** and **8-bit grayscale bitmap** rendering.
 
@@ -57,7 +57,7 @@ pub fn to_bitmap(bars: [bool], scale_x: u32, height: u32, quiet_modules: u32) ->
 ## Install
 
 ```sh
-blood pkg add github:tedin7/blood-barcode@v0.1.1 --name barcode
+blood pkg add github:tedin7/striscia@v0.1.1 --name barcode
 ```
 
 ## WebAssembly (`wasm/`)
