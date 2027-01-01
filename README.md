@@ -2,6 +2,8 @@
 
 [![BloodPkg](https://bloodpkg.org/badge/tedin7/blood-barcode.svg)](https://bloodpkg.org/pkg/tedin7/blood-barcode/)
 
+[![CI](https://github.com/tedin7/blood-barcode/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/blood-barcode/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
+
 Pure-Blood commercial 1D barcode encoder for **EAN-13**, **EAN-8**, **UPC-A**, **Code 128** (automatic B/C switching), and **GS1-128** (FNC1), with crisp **SVG** output supporting **Bar Width Reduction (`bwr_mm`)** and **8-bit grayscale bitmap** rendering.
 
 Independent project, not part of Blood.

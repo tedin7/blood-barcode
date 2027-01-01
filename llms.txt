@@ -1,0 +1,37 @@
+# blood-barcode
+
+> Pure-Blood EAN-13, EAN-8, UPC-A, Code 128 (auto B/C), and GS1-128 encoder with BWR-aware SVG and grayscale bitmap renderers (plus WebAssembly cdylib).
+
+## Install
+
+- `blood pkg add github:tedin7/blood-barcode@v0.1.1 --name barcode`
+- Repository: https://github.com/tedin7/blood-barcode
+- Package name: `barcode`
+- Capabilities: caps: [] (zero unsafe, zero FFI, zero external deps; optional barcode_wasm cdylib)
+- Toolchain verified: Blood 0.0.28
+
+## What It Does
+
+- Zero-capability (`caps: []`), zero-`unsafe` 1D barcode encoder covering EAN-13, EAN-8, UPC-A, Code 128B/C, and GS1-128.
+- Merged dark-bar SVG `<rect>` elements so `bwr_mm` compensates ink spread accurately once per bar.
+- 8-bit grayscale bitmap renderer and standalone `barcode.wasm` `cdylib`.
+
+## Key API
+
+- `encode_ean13`, `encode_ean8`, `encode_upca` + check-digit helpers.
+- `encode_code128` / `encode_gs1_128` — automatic B/C switching + FNC1.
+- `to_svg(bars, RenderOptions)` — Bar Width Reduction (`bwr_mm`) locked to module centers.
+- `to_bitmap(bars, scale_x, height, quiet_modules)` — 1-byte grayscale raster output.
+
+## Verification
+
+- `blood check --all-errors`, `blood lint`, `BLOOD_NO_VERDICT_CACHE=1 blood test`
+
+## Docs & Onboarding
+
+- [README](README.md): Overview, examples, and limits
+- [JOIN.md](JOIN.md): One-line coding-agent prompt and contributor quickstart
+- [docs/ROADMAP.md](docs/ROADMAP.md): Current capabilities and planned expansion
+- [CONTRIBUTING.md](CONTRIBUTING.md): Project layout, local checks, and PR checklist
+- [Issues](https://github.com/tedin7/blood-barcode/issues): Scoped `good first issue` and `help wanted` tasks
+- [Discussions](https://github.com/tedin7/blood-barcode/discussions): Design ideas and questions
