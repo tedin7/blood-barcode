@@ -1,12 +1,49 @@
-# striscia
+<p align="center">
+  <a href="https://tedin7.github.io/striscia/">
+    <img src="site/headline.png" alt="striscia — Thermal Print &amp; Industrial Barcode Studio" width="838">
+  </a>
+</p>
 
-[![BloodPkg](https://bloodpkg.org/badge/tedin7/striscia.svg)](https://bloodpkg.org/pkg/tedin7/striscia/)
+<p align="center">
+  <a href="https://github.com/tedin7/striscia/actions/workflows/ci.yml"><img src="https://github.com/tedin7/striscia/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://bloodpkg.org/pkg/tedin7/striscia/"><img src="https://bloodpkg.org/badge/tedin7/striscia.svg" alt="BloodPkg"></a>
+</p>
 
-[![CI](https://github.com/tedin7/striscia/actions/workflows/ci.yml/badge.svg)](https://github.com/tedin7/striscia/actions/workflows/ci.yml) &nbsp; [Roadmap](docs/ROADMAP.md) · [Join with an agent](JOIN.md) · [Contributing](CONTRIBUTING.md) · [llms.txt](llms.txt)
+<p align="center">
+  <a href="https://tedin7.github.io/striscia/"><strong>Live Barcode Studio</strong></a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="JOIN.md">Join with an agent</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="llms.txt">llms.txt</a>
+</p>
 
 Pure-Blood commercial 1D barcode encoder for **EAN-13**, **EAN-8**, **UPC-A**, **Code 128** (automatic B/C switching), and **GS1-128** (FNC1), with crisp **SVG** output supporting **Bar Width Reduction (`bwr_mm`)** and **8-bit grayscale bitmap** rendering.
 
 Independent project, not part of Blood.
+
+## Install
+
+```sh
+blood pkg add github:tedin7/striscia@v0.1.1 --name barcode
+```
+
+Agent skill:
+
+```sh
+npx skills add tedin7/striscia
+```
+
+## You need | You write
+
+| You need | You write |
+| --- | --- |
+| Encode EAN-13 (12 or 13 digits → 95 modules) | `barcode.encode_ean13("800123456789")?` |
+| Encode EAN-8 or UPC-A | `barcode.encode_ean8("9638507")?` / `barcode.encode_upca("03600029145")?` |
+| Encode Code 128 (auto B/C + `0x1D` FNC1) | `barcode.encode_code128("INV-2026-0042")?` |
+| Encode GS1-128 (Start + FNC1 + data) | `barcode.encode_gs1_128("0109501101530003")?` |
+| BWR-compensated SVG (`<rect>` run-merged) | `barcode.to_svg(bars, barcode.RenderOptions { bwr_mm: 0.04, ..barcode.RenderOptions.default() })` |
+| 1-byte row-major grayscale bitmap | `barcode.to_bitmap(bars, 3, 96, 10)` |
 
 ## Capabilities & Grants
 
@@ -54,12 +91,6 @@ pub fn to_bitmap(bars: [bool], scale_x: u32, height: u32, quiet_modules: u32) ->
 - `to_svg` merges contiguous dark modules into single `<rect>` elements so `bwr_mm` compensates ink spread once per physical bar while keeping bar centers locked to the module grid.
 - `to_bitmap` returns `(width_px, height_px, pixels)` as 1-byte row-major grayscale (`0` = black bar, `255` = white space / quiet zone).
 
-## Install
-
-```sh
-blood pkg add github:tedin7/striscia@v0.1.1 --name barcode
-```
-
 ## WebAssembly (`wasm/`)
 
 The `wasm/` subpackage builds `dist/barcode.wasm` exporting:
@@ -90,6 +121,16 @@ blood build barcode_wasm --target wasm32-unknown-unknown --emit cdylib -o dist/b
 - Code 128 supports Code B (ASCII 32..=127), Code C (digit pairs), and FNC1 (`0x1D` / `encode_gs1_128`). Code 128A control characters (ASCII 0..=31 except `0x1D`) are not encoded.
 - No 2D symbologies (QR / DataMatrix / PDF417).
 - SVG label placement is a simple centered monospace caption (does not split EAN-13 guard extensions around digits).
+
+## Help build it
+
+Paste this into your coding agent to pick up an open issue:
+
+```text
+Clone https://github.com/tedin7/striscia and read JOIN.md, AGENTS.md, and docs/ROADMAP.md.
+Check open issues on GitHub, pick a scoped one (e.g. ITF-14, Code 128A, or negative check-digit tests),
+keep caps: [] and zero unsafe, verify with blood check && blood test && blood lint, and open a PR.
+```
 
 ## Development
 

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>striscia — Pure-Blood Barcode Studio (EAN-13, Code 128, GS1-128)</title>
+  <meta name="description" content="Pure-Blood commercial 1D barcode encoder for EAN-13, EAN-8, UPC-A, Code 128, and GS1-128 with Bar Width Reduction (bwr_mm) SVG and grayscale bitmap renderers.">
+  <meta property="og:title" content="striscia — Thermal Print & Industrial Barcode Studio">
+  <meta property="og:description" content="Zero-capability (caps: []) EAN-13, EAN-8, UPC-A, Code 128 & GS1-128 encoder in Blood with BWR-compensated SVG output and WASM cdylib.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tedin7.github.io/striscia/">
+  <meta property="og:image" content="https://tedin7.github.io/striscia/site/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="striscia — Pure-Blood 1D Barcode Encoder">
+  <meta name="twitter:description" content="EAN-13, Code 128, GS1-128 with Bar Width Reduction (bwr_mm) SVG and WASM output.">
+  <meta name="twitter:image" content="https://tedin7.github.io/striscia/site/share.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f9f9f7'/%3E%3Crect x='4' y='6' width='3' height='20' fill='%23141414'/%3E%3Crect x='9' y='6' width='2' height='20' fill='%23141414'/%3E%3Crect x='13' y='6' width='4' height='20' fill='%23141414'/%3E%3Crect x='19' y='6' width='2' height='20' fill='%23141414'/%3E%3Crect x='23' y='6' width='5' height='20' fill='%23141414'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23dc2626' stroke-width='2.5'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f9f9f7;
+      --paper: #fcfcfa;
+      --ink: #141414;
+      --muted: #4d4d48;
+      --rule: #d5d5ce;
+      --red: #c81e1e;
+      --red-line: #dc2626;
+      --chip: #efefe9;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); font-size: 16px; line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+    .topbar {
+      background: var(--ink); color: var(--bg); font-family: var(--mono);
+      font-size: 12px; letter-spacing: 0.04em; padding: 10px 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar a { color: #f4f4ee; text-decoration: none; margin-left: 14px; }
+    .topbar a:hover { color: #fca5a5; text-decoration: underline; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+    .perf {
+      border-top: 2px dashed var(--rule); border-bottom: 2px dashed var(--rule);
+      padding: 28px 0; margin-bottom: 32px;
+    }
+    .badge {
+      display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 700;
+      padding: 4px 10px; background: var(--ink); color: var(--bg); letter-spacing: 0.05em;
+    }
+    .badge.red { background: var(--red); color: #fdfdfb; margin-left: 6px; }
+    h1 {
+      font-size: clamp(2.8rem, 6vw, 4.4rem); line-height: 1.02; margin: 14px 0 10px;
+      letter-spacing: -0.04em; font-weight: 800;
+    }
+    .lead { font-size: 1.12rem; color: var(--muted); max-width: 660px; margin: 0 0 22px; }
+    .install-row {
+      display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-bottom: 24px;
+    }
+    .cmd-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--paper); border: 2px solid var(--ink); padding: 10px 14px;
+      font-family: var(--mono); font-size: 14px; flex: 1 1 320px; overflow-x: auto;
+    }
+    .cmd-box code { white-space: nowrap; }
+    button {
+      font-family: var(--mono); font-size: 13px; font-weight: 700; cursor: pointer;
+      border: 2px solid var(--ink); background: var(--ink); color: var(--bg);
+      padding: 8px 14px; transition: background 0.15s;
+    }
+    button:hover { background: var(--red); border-color: var(--red); }
+    button.ghost { background: var(--paper); color: var(--ink); }
+    button.ghost:hover { background: var(--chip); color: var(--ink); border-color: var(--ink); }
+    .media-frame {
+      background: var(--paper); border: 2px solid var(--ink); padding: 12px;
+      box-shadow: 6px 6px 0 var(--rule);
+    }
+    .media-frame video { width: 100%; height: auto; display: block; border: 1px solid var(--rule); }
+    .media-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 8px; margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted);
+    }
+    section { margin-top: 44px; }
+    h2 {
+      font-size: 1.45rem; font-family: var(--mono); letter-spacing: -0.02em;
+      border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin: 0 0 18px;
+      text-transform: uppercase;
+    }
+    .widget {
+      background: var(--paper); border: 2px solid var(--ink); padding: 22px;
+    }
+    .controls {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px; margin-bottom: 18px; align-items: end;
+    }
+    label { display: block; font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; }
+    input[type="text"], select {
+      width: 100%; font-family: var(--mono); font-size: 15px; padding: 9px 10px;
+      border: 2px solid var(--ink); background: var(--bg); color: var(--ink);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--red-line); }
+    .stage {
+      background: #fdfdfb; border: 1px dashed var(--rule); padding: 24px 16px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px; overflow-x: auto;
+    }
+    .stage svg { max-width: 100%; height: auto; }
+    .status { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+    .status.err { color: var(--red); font-weight: 700; }
+    .widget-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; background: var(--paper); border: 2px solid var(--ink); }
+    th, td {
+      text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--rule); vertical-align: top;
+      font-size: 15px;
+    }
+    th { background: var(--ink); color: var(--bg); font-family: var(--mono); font-size: 12px; text-transform: uppercase; }
+    td code { font-family: var(--mono); font-size: 13.5px; background: var(--chip); padding: 2px 6px; }
+    .issues { display: grid; gap: 12px; }
+    .issue {
+      background: var(--paper); border: 2px solid var(--rule); padding: 14px 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .issue-title { font-weight: 700; color: var(--ink); text-decoration: none; }
+    .issue-title:hover { color: var(--red); text-decoration: underline; }
+    .issue-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
+    footer {
+      margin-top: 56px; padding-top: 20px; border-top: 2px dashed var(--rule);
+      font-family: var(--mono); font-size: 13px; color: var(--muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+    footer a { color: var(--ink); }
+    @media (max-width: 600px) {
+      .wrap { padding: 18px 14px 48px; }
+      td, th { padding: 9px 10px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span><strong>STRISCIA</strong> // THERMAL PRINT &amp; BARCODE STUDIO</span>
+    <nav>
+      <a href="#studio">Studio</a>
+      <a href="#api">API</a>
+      <a href="#agent">Agent</a>
+      <a href="https://github.com/tedin7/striscia">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div class="perf">
+      <span class="badge">BLOOD · caps: []</span>
+      <span class="badge red">v0.1.1 · ZERO UNSAFE</span>
+      <h1>striscia</h1>
+      <p class="lead">Pure-Blood commercial 1D barcode encoder for <strong>EAN-13</strong>, <strong>EAN-8</strong>, <strong>UPC-A</strong>, <strong>Code 128</strong> (auto B/C), and <strong>GS1-128</strong> — with Bar Width Reduction (<code>bwr_mm</code>) SVG and 8-bit grayscale bitmap rendering.</p>
+
+      <div class="install-row">
+        <div class="cmd-box">
+          <code id="install-cmd">blood pkg add github:tedin7/striscia@v0.1.1 --name barcode</code>
+          <button type="button" data-copy="#install-cmd">Copy</button>
+        </div>
+        <a href="https://github.com/tedin7/striscia/blob/main/docs/ROADMAP.md" style="display:inline-flex;align-items:center;padding:10px 16px;border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:13px;font-weight:700;background:var(--paper);">Roadmap →</a>
+      </div>
+
+      <div class="media-frame">
+        <video id="demo-video" autoplay loop muted playsinline preload="metadata" poster="site/share.png" aria-label="Animated EAN-13 barcode encoding with BWR compensation and red laser scan">
+          <source src="site/demo.mp4" type="video/mp4">
+        </video>
+        <div class="media-bar">
+          <span>Demo: progressive EAN-13 encoding · BWR edge pulse · laser sweep (800×450, H.264)</span>
+          <button type="button" class="ghost" id="toggle-video">Pause</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="studio">
+      <h2>01 // Interactive Barcode Studio</h2>
+      <div class="widget">
+        <div class="controls">
+          <div>
+            <label for="bc-mode">Symbology</label>
+            <select id="bc-mode">
+              <option value="ean13">EAN-13 (12 or 13 digits)</option>
+              <option value="code128">Code 128B (ASCII text)</option>
+            </select>
+          </div>
+          <div>
+            <label for="bc-input">Payload</label>
+            <input id="bc-input" type="text" value="800123456789" maxlength="40" autocomplete="off">
+          </div>
+          <div>
+            <label for="bc-bwr">BWR (bwr_mm): <span id="bwr-val">0.04 mm</span></label>
+            <input id="bc-bwr" type="range" min="0" max="0.14" step="0.01" value="0.04">
+          </div>
+        </div>
+        <div class="stage">
+          <div id="svg-host" aria-live="polite"></div>
+          <div id="bc-status" class="status"></div>
+        </div>
+        <div class="widget-actions">
+          <button type="button" id="copy-svg">Copy SVG</button>
+          <button type="button" class="ghost" id="preset-ean">Sample EAN-13</button>
+          <button type="button" class="ghost" id="preset-c128">Sample Code 128</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="api">
+      <h2>02 // You Need | You Write</h2>
+      <table>
+        <thead>
+          <tr><th>You need</th><th>You write</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Encode EAN-13 (auto check digit on 12 digits)</td>
+            <td><code>barcode.encode_ean13("800123456789")?</code></td>
+          </tr>
+          <tr>
+            <td>Encode EAN-8 or UPC-A</td>
+            <td><code>barcode.encode_ean8("9638507")?</code> / <code>barcode.encode_upca("03600029145")?</code></td>
+          </tr>
+          <tr>
+            <td>Encode Code 128 (auto B/C + 0x1D FNC1)</td>
+            <td><code>barcode.encode_code128("INV-2026-0042")?</code></td>
+          </tr>
+          <tr>
+            <td>Encode GS1-128 with leading FNC1</td>
+            <td><code>barcode.encode_gs1_128("0109501101530003")?</code></td>
+          </tr>
+          <tr>
+            <td>Merged-run SVG with Bar Width Reduction</td>
+            <td><code>barcode.to_svg(bars, barcode.RenderOptions { bwr_mm: 0.04, ..barcode.RenderOptions.default() })</code></td>
+          </tr>
+          <tr>
+            <td>1-byte row-major grayscale bitmap</td>
+            <td><code>barcode.to_bitmap(bars, 3, 96, 10)</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:18px;">
+        <div class="cmd-box">
+          <code id="skill-cmd">npx skills add tedin7/striscia</code>
+          <button type="button" data-copy="#skill-cmd">Copy skill</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="agent">
+      <h2>03 // Send Your Agent</h2>
+      <p style="color:var(--muted);margin-top:0;">Pick a scoped open issue and paste the ready-made prompt into Claude Code, Codex, or Antigravity.</p>
+      <div id="issues-list" class="issues"></div>
+    </section>
+
+    <footer>
+      <span>striscia (`barcode`) · MIT License · Independent Blood package</span>
+      <span>
+        <a href="https://bloodpkg.org/pkg/tedin7/striscia/">BloodPkg</a> ·
+        <a href="https://github.com/tedin7/striscia/blob/main/JOIN.md">JOIN.md</a> ·
+        <a href="https://github.com/tedin7/striscia/blob/main/SECURITY.md">Security</a> ·
+        <a href="https://github.com/tedin7/striscia/blob/main/llms.txt">llms.txt</a>
+      </span>
+    </footer>
+  </main>
+
+  <script>
+  (function(){
+    // Copy buttons
+    document.addEventListener("click", function(e){
+      var btn = e.target.closest("[data-copy]");
+      if (!btn) return;
+      var el = document.querySelector(btn.getAttribute("data-copy"));
+      var txt = el ? el.textContent : btn.getAttribute("data-copy");
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){});
+      var old = btn.textContent; btn.textContent = "Copied!";
+      setTimeout(function(){ btn.textContent = old; }, 1400);
+    });
+
+    // Video Play/Pause & reduced motion
+    var vid = document.getElementById("demo-video");
+    var tbtn = document.getElementById("toggle-video");
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      vid.pause(); vid.removeAttribute("autoplay"); tbtn.textContent = "Play";
+    }
+    tbtn.addEventListener("click", function(){
+      if (vid.paused) { vid.play(); tbtn.textContent = "Pause"; }
+      else { vid.pause(); tbtn.textContent = "Play"; }
+    });
+
+    // Real EAN-13 & Code 128B encoder (zero deps)
+    var L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+    var G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+    var R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
+    var PAR = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+    // Code 128 patterns (values 0..106)
+    var C128 = [
+      "11011001100","11001101100","11001100110","10010011000","10010001100","10001001100","10011001000","10011000100","10001100100","11001001000",
+      "11001000100","11000100100","10110011100","10011011100","10011001110","10111001100","10011101100","10011100110","11001110010","11001011100",
+      "11001001110","11011100100","11001110100","11101101110","11101001100","11100101100","11100100110","11101100100","11100110100","11100110010",
+      "11011011000","11011000110","11000110110","10100011000","10001011000","10001000110","10110001000","10001101000","10001100010","11010001000",
+      "11000101000","11000100010","10110111000","10110001110","10001101110","10111011000","10111000110","10001110110","11101110110","11010001110",
+      "11000101110","11011101000","11011100010","11011101110","11101011000","11101000110","11100010110","11101101000","11101100010","11100011010",
+      "11101111010","11001000010","11110001010","10100110000","10100001100","10010110000","10010000110","10000101100","10000100110","10110010000",
+      "10110000100","10011010000","10011000010","10000110100","10000110010","11000010010","11001010000","11110111010","11000010100","10001111010",
+      "10100111100","10010111100","10010011110","10111100100","10011110100","10011110010","11110100100","11110010100","11110010010","11011011110",
+      "11011110110","11110110110","10101111000","10100011110","10001011110","10111101000","10111100010","11110101000","11110100010","10111011110",
+      "10111101110","11101011110","11110101110","11010000100","11010010000","11010011100","1100011101011"
+    ];
+
+    function ean13Check(d12){
+      var s = 0;
+      for (var i=0;i<12;i++) s += Number(d12[i]) * (i % 2 === 1 ? 3 : 1);
+      return (10 - (s % 10)) % 10;
+    }
+    function encodeEAN13(raw){
+      var clean = raw.replace(/\s+/g,"");
+      if (!/^\d{12,13}$/.test(clean)) return { err: "EAN-13 expects 12 or 13 ASCII digits." };
+      var chk = ean13Check(clean.slice(0,12));
+      if (clean.length === 13 && Number(clean[12]) !== chk) {
+        return { err: "Invalid check digit: expected " + chk + ", got " + clean[12] + "." };
+      }
+      var full = clean.slice(0,12) + String(chk);
+      var p = PAR[Number(full[0])];
+      var bits = "101";
+      for (var i=1;i<=6;i++) bits += (p[i-1]==="L" ? L : G)[Number(full[i])];
+      bits += "01010";
+      for (var j=7;j<13;j++) bits += R[Number(full[j])];
+      bits += "101";
+      return { bits: bits, label: full, info: "EAN-13 · 95 modules · check digit " + chk };
+    }
+    function encodeCode128B(text){
+      if (!text.length) return { err: "Code 128 input cannot be empty." };
+      var vals = [104]; // Start B
+      for (var i=0;i<text.length;i++){
+        var c = text.charCodeAt(i);
+        if (c < 32 || c > 126) return { err: "Unsupported non-ASCII char at index " + i + "." };
+        vals.push(c - 32);
+      }
+      var sum = vals[0];
+      for (var k=1;k<vals.length;k++) sum += vals[k] * k;
+      var chk = sum % 103;
+      vals.push(chk);
+      vals.push(106); // Stop
+      var bits = vals.map(function(v){ return C128[v]; }).join("");
+      return { bits: bits, label: text, info: "Code 128B · " + bits.length + " modules · mod-103 check " + chk };
+    }
+    function escXml(s){
+      return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function buildSVG(bits, label, bwrMm, isEan){
+      var modMm = 0.33, quiet = 10, barH = 22.85;
+      var totalMm = (bits.length + quiet * 2) * modMm;
+      var hMm = barH + 5.8;
+      var rects = "";
+      var i = 0;
+      while (i < bits.length){
+        if (bits[i] === "1"){
+          var j = i;
+          while (j < bits.length && bits[j] === "1") j++;
+          var x = (quiet + i) * modMm + bwrMm / 2;
+          var w = (j - i) * modMm - bwrMm;
+          var isGuard = isEan && (i < 3 || (i >= 45 && i < 50) || i >= 92);
+          var rh = isGuard ? barH + 2.0 : barH;
+          if (w > 0.01) rects += '<rect x="' + x.toFixed(3) + '" y="1.0" width="' + w.toFixed(3) + '" height="' + rh.toFixed(3) + '" fill="#141414"/>';
+          i = j;
+        } else i++;
+      }
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + totalMm.toFixed(3) + ' ' + hMm.toFixed(3) + '" width="520" role="img" aria-label="Barcode ' + escXml(label) + '">' +
+        '<rect width="100%" height="100%" fill="#fdfdfb"/>' + rects +
+        '<text x="' + (totalMm/2).toFixed(3) + '" y="' + (barH + 4.4).toFixed(3) + '" text-anchor="middle" font-family="ui-monospace,monospace" font-size="3.1" fill="#141414">' + escXml(label) + '</text></svg>';
+    }
+
+    var modeEl = document.getElementById("bc-mode");
+    var inpEl = document.getElementById("bc-input");
+    var bwrEl = document.getElementById("bc-bwr");
+    var bwrVal = document.getElementById("bwr-val");
+    var host = document.getElementById("svg-host");
+    var stat = document.getElementById("bc-status");
+    var lastSvg = "";
+
+    function render(){
+      var bwr = parseFloat(bwrEl.value) || 0;
+      bwrVal.textContent = bwr.toFixed(2) + " mm";
+      var res = modeEl.value === "ean13" ? encodeEAN13(inpEl.value) : encodeCode128B(inpEl.value);
+      if (res.err) {
+        host.innerHTML = ""; stat.textContent = res.err; stat.className = "status err"; lastSvg = "";
+        return;
+      }
+      lastSvg = buildSVG(res.bits, res.label, bwr, modeEl.value === "ean13");
+      host.innerHTML = lastSvg;
+      stat.textContent = res.info + " · bwr_mm=" + bwr.toFixed(2) + " · merged <rect> runs";
+      stat.className = "status";
+    }
+    modeEl.addEventListener("change", function(){
+      if (modeEl.value === "ean13" && !/^\d+$/.test(inpEl.value)) inpEl.value = "800123456789";
+      if (modeEl.value === "code128" && /^\d{12,13}$/.test(inpEl.value)) inpEl.value = "STRISCIA-01";
+      render();
+    });
+    inpEl.addEventListener("input", render);
+    bwrEl.addEventListener("input", render);
+    document.getElementById("preset-ean").addEventListener("click", function(){
+      modeEl.value = "ean13"; inpEl.value = "800123456789"; render();
+    });
+    document.getElementById("preset-c128").addEventListener("click", function(){
+      modeEl.value = "code128"; inpEl.value = "BLOOD-CAPS-0"; render();
+    });
+    document.getElementById("copy-svg").addEventListener("click", function(){
+      if (!lastSvg) return;
+      if (navigator.clipboard) navigator.clipboard.writeText(lastSvg).catch(function(){});
+      var b = document.getElementById("copy-svg"); b.textContent = "SVG Copied!";
+      setTimeout(function(){ b.textContent = "Copy SVG"; }, 1400);
+    });
+    render();
+
+    // Live GitHub issues ("Send your agent")
+    var fallback = [
+      { number: 3, title: "Add negative tests for invalid EAN/UPC check digits and BWR clamping in render.blood", html_url: "https://github.com/tedin7/striscia/issues/3" },
+      { number: 2, title: "Add optional ITF-14 / Interleaved 2 of 5 encoder", html_url: "https://github.com/tedin7/striscia/issues/2" },
+      { number: 1, title: "Add Code 128A support for ASCII control characters (0x00..=0x1F)", html_url: "https://github.com/tedin7/striscia/issues/1" }
+    ];
+    function paintIssues(list){
+      var box = document.getElementById("issues-list");
+      box.innerHTML = "";
+      list.forEach(function(it){
+        var prompt = "Clone https://github.com/tedin7/striscia and read JOIN.md, AGENTS.md, and docs/ROADMAP.md. Implement issue #" + it.number + ": \"" + it.title + "\". Keep caps: [], zero unsafe, run blood check && blood test && blood lint, and open a PR.";
+        var row = document.createElement("div"); row.className = "issue";
+        var left = document.createElement("div");
+        left.innerHTML = '<a class="issue-title" href="' + it.html_url + '" target="_blank" rel="noopener">#' + it.number + ' ' + escXml(it.title) + '</a><div class="issue-meta">github.com/tedin7/striscia · ready for agent PR</div>';
+        var btn = document.createElement("button"); btn.type = "button"; btn.className = "ghost"; btn.textContent = "Copy agent prompt";
+        btn.addEventListener("click", function(){
+          if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(function(){});
+          btn.textContent = "Copied!"; setTimeout(function(){ btn.textContent = "Copy agent prompt"; }, 1400);
+        });
+        row.appendChild(left); row.appendChild(btn); box.appendChild(row);
+      });
+    }
+    paintIssues(fallback);
+    fetch("https://api.github.com/repos/tedin7/striscia/issues?state=open&per_page=10")
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){
+        if (!Array.isArray(data)) return;
+        var real = data.filter(function(x){ return !x.pull_request; });
+        if (real.length) paintIssues(real);
+      }).catch(function(){});
+  })();
+  </script>
+</body>
+</html>
