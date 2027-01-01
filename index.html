@@ -39,13 +39,15 @@
       background: var(--ink); color: var(--bg); font-family: var(--mono);
       font-size: 12px; letter-spacing: 0.04em; padding: 10px 20px;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      max-width: 100%; min-width: 0;
     }
-    .topbar a { color: #f4f4ee; text-decoration: none; margin-left: 14px; }
+    .topbar nav { display: flex; flex-wrap: wrap; gap: 8px 14px; min-width: 0; max-width: 100%; }
+    .topbar a { color: #f4f4ee; text-decoration: none; }
     .topbar a:hover { color: #fca5a5; text-decoration: underline; }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; min-width: 0; }
     .perf {
       border-top: 2px dashed var(--rule); border-bottom: 2px dashed var(--rule);
-      padding: 28px 0; margin-bottom: 32px;
+      padding: 28px 0; margin-bottom: 32px; min-width: 0; max-width: 100%;
     }
     .badge {
       display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 700;
@@ -59,13 +61,18 @@
     .lead { font-size: 1.12rem; color: var(--muted); max-width: 660px; margin: 0 0 22px; }
     .install-row {
       display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-bottom: 24px;
+      min-width: 0; max-width: 100%;
     }
+    .install-row > * { min-width: 0; max-width: 100%; }
     .cmd-box {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px;
       background: var(--paper); border: 2px solid var(--ink); padding: 10px 14px;
-      font-family: var(--mono); font-size: 14px; flex: 1 1 320px; overflow-x: auto;
+      font-family: var(--mono); font-size: 14px; flex: 1 1 320px; min-width: 0; max-width: 100%;
     }
-    .cmd-box code { white-space: nowrap; }
+    .cmd-box code {
+      white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+      min-width: 0; flex: 1 1 180px;
+    }
     button {
       font-family: var(--mono); font-size: 13px; font-weight: 700; cursor: pointer;
       border: 2px solid var(--ink); background: var(--ink); color: var(--bg);
@@ -74,9 +81,11 @@
     button:hover { background: var(--red); border-color: var(--red); }
     button.ghost { background: var(--paper); color: var(--ink); }
     button.ghost:hover { background: var(--chip); color: var(--ink); border-color: var(--ink); }
+    video, canvas, svg, img, pre { max-width: 100%; height: auto; box-sizing: border-box; }
+    header, main, section, .widget, .controls > *, .stage, .issues > *, .issue > * { min-width: 0; max-width: 100%; }
     .media-frame {
       background: var(--paper); border: 2px solid var(--ink); padding: 12px;
-      box-shadow: 6px 6px 0 var(--rule);
+      box-shadow: 6px 6px 0 var(--rule); min-width: 0; max-width: 100%;
     }
     .media-frame video { width: 100%; height: auto; display: block; border: 1px solid var(--rule); }
     .media-bar {
@@ -87,13 +96,13 @@
     h2 {
       font-size: 1.45rem; font-family: var(--mono); letter-spacing: -0.02em;
       border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin: 0 0 18px;
-      text-transform: uppercase;
+      text-transform: uppercase; overflow-wrap: break-word;
     }
     .widget {
       background: var(--paper); border: 2px solid var(--ink); padding: 22px;
     }
     .controls {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
       gap: 14px; margin-bottom: 18px; align-items: end;
     }
     label { display: block; font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; }
@@ -106,22 +115,25 @@
       background: #fdfdfb; border: 1px dashed var(--rule); padding: 24px 16px;
       display: flex; flex-direction: column; align-items: center; gap: 10px; overflow-x: auto;
     }
+    #svg-host { width: 100%; max-width: 100%; min-width: 0; text-align: center; }
     .stage svg { max-width: 100%; height: auto; }
-    .status { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+    .status { font-family: var(--mono); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; text-align: center; }
     .status.err { color: var(--red); font-weight: 700; }
     .widget-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-    table { width: 100%; border-collapse: collapse; background: var(--paper); border: 2px solid var(--ink); }
+    table { width: 100%; border-collapse: collapse; background: var(--paper); border: 2px solid var(--ink); max-width: 100%; }
     th, td {
       text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--rule); vertical-align: top;
-      font-size: 15px;
+      font-size: 15px; overflow-wrap: anywhere; word-break: break-word;
     }
     th { background: var(--ink); color: var(--bg); font-family: var(--mono); font-size: 12px; text-transform: uppercase; }
-    td code { font-family: var(--mono); font-size: 13.5px; background: var(--chip); padding: 2px 6px; }
-    .issues { display: grid; gap: 12px; }
+    td code { font-family: var(--mono); font-size: 13.5px; background: var(--chip); padding: 2px 6px; overflow-wrap: anywhere; word-break: break-word; }
+    .issues { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .issue {
       background: var(--paper); border: 2px solid var(--rule); padding: 14px 16px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      min-width: 0; max-width: 100%;
     }
+    .issue > div { flex: 1 1 180px; overflow-wrap: anywhere; word-break: break-word; }
     .issue-title { font-weight: 700; color: var(--ink); text-decoration: none; }
     .issue-title:hover { color: var(--red); text-decoration: underline; }
     .issue-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -129,11 +141,17 @@
       margin-top: 56px; padding-top: 20px; border-top: 2px dashed var(--rule);
       font-family: var(--mono); font-size: 13px; color: var(--muted);
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      overflow-wrap: anywhere;
     }
     footer a { color: var(--ink); }
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .wrap { padding: 18px 14px 48px; }
-      td, th { padding: 9px 10px; font-size: 14px; }
+      .widget { padding: 14px; }
+      .cmd-box { padding: 10px 12px; font-size: 13px; flex-basis: 100%; }
+      table { table-layout: fixed; width: 100%; }
+      th, td { padding: 9px 10px; font-size: 13px; overflow-wrap: anywhere; word-break: break-word; }
+      td code { font-size: 12px; padding: 1px 4px; }
+      .media-frame { box-shadow: 4px 4px 0 var(--rule); padding: 8px; }
     }
   </style>
 </head>
