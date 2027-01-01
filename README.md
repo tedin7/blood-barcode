@@ -20,6 +20,15 @@
 
 Pure-Blood commercial 1D barcode encoder for **EAN-13**, **EAN-8**, **UPC-A**, **Code 128** (automatic B/C switching), and **GS1-128** (FNC1), with crisp **SVG** output supporting **Bar Width Reduction (`bwr_mm`)** and **8-bit grayscale bitmap** rendering.
 
+<p align="center">
+  <a href="https://tedin7.github.io/striscia/">
+    <picture>
+      <source srcset="site/demo.webp" type="image/webp">
+      <img src="site/headline.png" width="800" alt="striscia live demo preview">
+    </picture>
+  </a>
+</p>
+
 Independent project, not part of Blood.
 
 ## Install
